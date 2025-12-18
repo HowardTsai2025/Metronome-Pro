@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Metronome Pro</title>
+    <style>
+        /* --- LIQUID GLASS DESIGN SYSTEM --- */
+        :root {
+            --bg-color: #F2F2F7;
+            --glass: rgba(255, 255, 255, 0.75);
+            --glass-border: rgba(255, 255, 255, 0.4);
+            --text-main: #1D1D1F;
+            --text-sub: #86868B;
+            --orange: #FF9500;
+            --active-blue: #007AFF;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        .glass-card {
+            background: var(--glass);
+            backdrop-filter: blur(30px) saturate(160%);
+            -webkit-backdrop-filter: blur(30px) saturate(160%);
+            width: 340px; 
+            padding: 30px 24px;
+            border-radius: 32px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.05);
+            text-align: center;
+            border: 1px solid var(--glass-border);
+        }
+
+        h1 {
+            font-size: 16px;
+            color: var(--text-sub);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin: 0 0 20px 0;
+            font-weight: 600;
+        }
+
+        /* BPM DISPLAY */
+        .bpm-display {
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .bpm-val {
+            font-size: 72px;
+            font-weight: 800;
+            color: var(--text-main);
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -2px;
+        }
+
+        .bpm-label {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-sub);
+            margin-left: 8px;
+        }
+
+        /* VISUALIZER */
+        .beat-visualizer {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            height: 20px;
+            margin-bottom: 30px;
+        }
+
+        .dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: #E5E5EA;
+            transition: background-color 0.05s;
+        }
+
+        .dot.active { background-color: var(--text-sub); transform: scale(1.1); }
+        .dot.accent { background-color: var(--orange); transform: scale(1.2); }
+
+        /* CONTROLS */
+        .slider-container { width: 100%; margin-bottom: 25px; }
+
+        input[type=range] {
+            width: 100%;
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 28px; width: 28px;
+            border-radius: 50%;
+            background: #FFFFFF;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+            margin-top: -12px;
+            cursor: pointer;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 4px;
+            background: #E5E5EA; border-radius: 2px;
+        }
+
+        .bpm-controls {
+            display: flex; justify-content: center; gap: 15px; margin-bottom: 25px;
+        }
+
+        .btn {
+            background: #FFFFFF;
+            border: 1px solid rgba(0,0,0,0.05);
+            padding: 12px 20px;
+            border-radius: 16px;
+            font-size: 16px; font-weight: 600; color: var(--text-main);
+            min-width: 60px;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            transition: all 0.1s;
+        }
+        .btn:active { transform: scale(0.96); background: #F2F2F7; }
+
+        /* RHYTHM SELECTOR */
+        .rhythm-selector {
+            display: flex;
+            background: #E5E5EA; 
+            padding: 4px;
+            border-radius: 14px;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            height: 54px; 
+        }
+
+        .rhythm-option {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-sub);
+        }
+
+        .rhythm-option.selected {
+            background: #FFFFFF;
+            color: var(--text-main);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .rhythm-option svg {
+            width: 32px; 
+            height: 32px;
+            fill: currentColor;
+            display: block;
+        }
+
+        /* SETTINGS GRID */
+        .control-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .control-group {
+            display: flex; flex-direction: column; align-items: center;
+        }
+
+        .control-label {
+            font-size: 10px; text-transform: uppercase; color: var(--text-sub);
+            margin-bottom: 6px; font-weight: 600;
+        }
+
+        select {
+            width: 100%;
+            background: #FFFFFF;
+            border: none;
+            padding: 12px 10px;
+            border-radius: 12px;
+            font-size: 15px; font-weight: 600; color: var(--text-main);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            outline: none;
+            text-align: center;
+            -webkit-appearance: none; appearance: none;
+        }
+
+        .btn-primary {
+            background: var(--text-main);
+            color: white; width: 100%; padding: 18px;
+            font-size: 18px; border-radius: 20px; margin-top: 10px;
+        }
+        .btn-active { background: var(--orange); }
+
+    </style>
+</head>
+<body>
+
+    <div class="glass-card">
+        <h1>Metronome Pro</h1>
+
+        <div class="beat-visualizer" id="visualizer"></div>
+
+        <div class="bpm-display">
+            <div class="bpm-val" id="bpmVal">120</div>
+            <div class="bpm-label">BPM</div>
+        </div>
+
+        <div class="slider-container">
+            <input type="range" min="40" max="218" value="120" id="bpmSlider">
+        </div>
+
+        <div class="bpm-controls">
+            <button class="btn" id="btnMinus">-</button>
+            <button class="btn" id="btnPlus">+</button>
+        </div>
+
+        <div class="rhythm-selector" id="rhythmSelector">
+            
+            <div class="rhythm-option selected" data-val="1" title="Quarter">
+                <svg viewBox="0 0 32 32">
+                    <ellipse cx="15" cy="24" rx="5" ry="4" transform="rotate(-15 15 24)" />
+                    <rect x="18" y="4" width="2" height="21" />
+                </svg>
+            </div>
+            
+            <div class="rhythm-option" data-val="2" title="Eighth">
+                <svg viewBox="0 0 32 32">
+                    <ellipse cx="9" cy="24" rx="4.5" ry="3.5" transform="rotate(-15 9 24)" />
+                    <rect x="11.5" y="7" width="2" height="18" />
+                    <ellipse cx="23" cy="24" rx="4.5" ry="3.5" transform="rotate(-15 23 24)" />
+                    <rect x="25.5" y="7" width="2" height="18" />
+                    <rect x="11.5" y="4" width="16" height="4" />
+                </svg>
+            </div>
+            
+            <div class="rhythm-option" data-val="3" title="Triplet">
+                <svg viewBox="0 0 32 32">
+                    <ellipse cx="6" cy="24" rx="3.5" ry="3" transform="rotate(-15 6 24)" />
+                    <rect x="8" y="7" width="1.5" height="18" />
+                    <ellipse cx="16" cy="24" rx="3.5" ry="3" transform="rotate(-15 16 24)" />
+                    <rect x="18" y="7" width="1.5" height="18" />
+                    <ellipse cx="26" cy="24" rx="3.5" ry="3" transform="rotate(-15 26 24)" />
+                    <rect x="28" y="7" width="1.5" height="18" />
+                    <rect x="8" y="4" width="21.5" height="4" />
+                </svg>
+            </div>
+            
+            <div class="rhythm-option" data-val="4" title="Sixteenth">
+                <svg viewBox="0 0 32 32">
+                    <ellipse cx="4" cy="25" rx="3" ry="2.5" transform="rotate(-15 4 25)" />
+                    <rect x="5.5" y="8" width="1.5" height="18" />
+                    <ellipse cx="12" cy="25" rx="3" ry="2.5" transform="rotate(-15 12 25)" />
+                    <rect x="13.5" y="8" width="1.5" height="18" />
+                    <ellipse cx="20" cy="25" rx="3" ry="2.5" transform="rotate(-15 20 25)" />
+                    <rect x="21.5" y="8" width="1.5" height="18" />
+                    <ellipse cx="28" cy="25" rx="3" ry="2.5" transform="rotate(-15 28 25)" />
+                    <rect x="29.5" y="8" width="1.5" height="18" />
+                    <rect x="5.5" y="4" width="25.5" height="3" />
+                    <rect x="5.5" y="8" width="25.5" height="3" />
+                </svg>
+            </div>
+        </div>
+
+        <div class="control-grid">
+            <div class="control-group">
+                <div class="control-label">Time Sig</div>
+                <select id="timeSig">
+                    <option value="4">4 / 4</option>
+                    <option value="3">3 / 4</option>
+                    <option value="2">2 / 4</option>
+                    <option value="6">6 / 8</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <div class="control-label">Sound</div>
+                <select id="soundSelect">
+                    <option value="digital">Digital</option>
+                    <option value="wood">Wood</option>
+                    <option value="stick">Stick</option>
+                    <option value="cowbell">Cowbell</option>
+                    <option value="shaker">Shaker</option>
+                    <option value="clave">Clave</option>
+                </select>
+            </div>
+        </div>
+
+        <button class="btn btn-primary" id="playBtn">Start</button>
+    </div>
+
+    <script>
+        // --- AUDIO ENGINE ---
+        let audioCtx = null;
+        let isPlaying = false;
+        let lookahead = 25.0; 
+        let scheduleAheadTime = 0.1; 
+        let nextNoteTime = 0.0; 
+        
+        let currentBeat = 0;       
+        let currentSubNote = 0;    
+        
+        let bpm = 120;
+        let beatsPerMeasure = 4;
+        let subdivision = 1;       
+        let timerID = null;
+
+        const bpmVal = document.getElementById('bpmVal');
+        const slider = document.getElementById('bpmSlider');
+        const playBtn = document.getElementById('playBtn');
+        const visualizer = document.getElementById('visualizer');
+        const timeSigSel = document.getElementById('timeSig');
+        const soundSel = document.getElementById('soundSelect');
+        const btnMinus = document.getElementById('btnMinus');
+        const btnPlus = document.getElementById('btnPlus');
+        const rhythmOptions = document.querySelectorAll('.rhythm-option');
+
+        // --- SCHEDULER ---
+        function nextNote() {
+            const secondsPerBeat = 60.0 / bpm;
+            const secondsPerSubDivision = secondsPerBeat / subdivision;
+            nextNoteTime += secondsPerSubDivision;
+            
+            currentSubNote++;
+            if (currentSubNote >= subdivision) {
+                currentSubNote = 0;
+                currentBeat++;
+                if (currentBeat >= beatsPerMeasure) {
+                    currentBeat = 0;
+                }
+            }
+        }
+
+        function scheduleNote(beatNumber, subNoteNumber, time) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const isMainBeat = (subNoteNumber === 0);
+            const isAccent = (beatNumber === 0 && isMainBeat);
+            const type = soundSel.value;
+
+            let freq = 800;
+            let vol = 0.5;
+            let dur = 0.05;
+
+            // --- SOUND GENERATION ---
+            if (type === 'digital') {
+                osc.type = 'square';
+                if (isAccent) { freq=1000; vol=0.8; }
+                else if (isMainBeat) { freq=800; vol=0.5; }
+                else { freq=1200; vol=0.2; dur=0.03; }
+                gain.gain.setValueAtTime(vol, time);
+                gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+                osc.frequency.value = freq;
+                osc.start(time); osc.stop(time + dur);
+            } 
+            else if (type === 'wood') {
+                osc.type = 'sine';
+                if (isAccent) { freq=1200; vol=1.0; }
+                else if (isMainBeat) { freq=800; vol=0.7; }
+                else { freq=1600; vol=0.3; dur=0.03; } 
+                gain.gain.setValueAtTime(vol, time);
+                gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+                osc.frequency.value = freq;
+                osc.start(time); osc.stop(time + dur);
+            } 
+            else if (type === 'stick') {
+                osc.type = 'triangle';
+                if (isAccent) { freq=1600; vol=0.8; }
+                else if (isMainBeat) { freq=1200; vol=0.5; }
+                else { freq=2000; vol=0.2; dur=0.015; }
+                gain.gain.setValueAtTime(vol, time);
+                gain.gain.exponentialRampToValueAtTime(0.001, time + 0.02);
+                osc.frequency.value = freq;
+                osc.start(time); osc.stop(time + 0.02);
+            }
+            else if (type === 'cowbell') {
+                const osc2 = audioCtx.createOscillator();
+                osc2.type = 'square'; osc.type = 'square';
+                if (isAccent) { freq=560; } else if (isMainBeat) { freq=400; } else { freq=800; vol=0.3; }
+                osc.frequency.value = freq;
+                osc2.frequency.value = freq * 1.5; 
+                osc2.connect(gain);
+                gain.gain.setValueAtTime(vol, time);
+                gain.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
+                osc.start(time); osc2.start(time);
+                osc.stop(time + 0.1); osc2.stop(time + 0.1);
+            }
+            else if (type === 'clave') {
+                osc.type = 'sine';
+                if (isAccent) { freq=2500; vol=0.8; }
+                else if (isMainBeat) { freq=2000; vol=0.5; }
+                else { freq=3000; vol=0.2; }
+                gain.gain.setValueAtTime(vol, time);
+                gain.gain.exponentialRampToValueAtTime(0.001, time + 0.05);
+                osc.frequency.value = freq;
+                osc.start(time); osc.stop(time + 0.05);
+            }
+            else if (type === 'shaker') {
+                const bufferSize = audioCtx.sampleRate * 0.1;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+                noise.connect(gain);
+                if (isAccent) { vol=0.8; } else if (isMainBeat) { vol=0.5; } else { vol=0.2; }
+                gain.gain.setValueAtTime(vol, time);
+                gain.gain.exponentialRampToValueAtTime(0.001, time + 0.05);
+                noise.start(time);
+            }
+
+            if (isMainBeat) {
+                const visualDelay = (time - audioCtx.currentTime) * 1000;
+                setTimeout(() => { drawVisuals(beatNumber); }, visualDelay);
+            }
+        }
+
+        function scheduler() {
+            while (nextNoteTime < audioCtx.currentTime + scheduleAheadTime) {
+                scheduleNote(currentBeat, currentSubNote, nextNoteTime);
+                nextNote();
+            }
+            timerID = setTimeout(scheduler, lookahead);
+        }
+
+        function start() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            if (isPlaying) {
+                isPlaying = false;
+                clearTimeout(timerID);
+                playBtn.innerText = "Start";
+                playBtn.classList.remove('btn-active');
+                currentBeat = 0;
+                currentSubNote = 0;
+            } else {
+                isPlaying = true;
+                currentBeat = 0;
+                currentSubNote = 0;
+                nextNoteTime = audioCtx.currentTime + 0.05;
+                scheduler();
+                playBtn.innerText = "Stop";
+                playBtn.classList.add('btn-active');
+            }
+        }
+
+        function updateBPM(val) {
+            bpm = Math.max(40, Math.min(218, parseInt(val)));
+            bpmVal.innerText = bpm;
+            slider.value = bpm;
+        }
+
+        function drawVisuals(activeBeat) {
+            const dots = visualizer.children;
+            for(let d of dots) d.className = 'dot';
+            if (dots[activeBeat]) {
+                if (activeBeat === 0) dots[activeBeat].classList.add('accent');
+                else dots[activeBeat].classList.add('active');
+            }
+        }
+
+        function updateSettings() {
+            beatsPerMeasure = parseInt(timeSigSel.value);
+            visualizer.innerHTML = '';
+            for(let i=0; i<beatsPerMeasure; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'dot';
+                visualizer.appendChild(dot);
+            }
+        }
+
+        // Listeners
+        rhythmOptions.forEach(opt => {
+            opt.addEventListener('click', () => {
+                rhythmOptions.forEach(o => o.classList.remove('selected'));
+                opt.classList.add('selected');
+                subdivision = parseInt(opt.dataset.val);
+            });
+        });
+
+        playBtn.addEventListener('click', start);
+        slider.addEventListener('input', (e) => updateBPM(e.target.value));
+        btnMinus.addEventListener('click', () => updateBPM(bpm - 1));
+        btnPlus.addEventListener('click', () => updateBPM(bpm + 1));
+        timeSigSel.addEventListener('change', updateSettings);
+        
+        // Init
+        updateSettings();
+
+    </script>
+</body>
+</html>
